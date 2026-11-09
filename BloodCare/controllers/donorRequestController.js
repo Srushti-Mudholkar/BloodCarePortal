@@ -50,7 +50,17 @@ export const getSentDonorRequestsController = async (req, res) => {
       .populate("targetDonor", "name email phone bloodGroup")
       .sort({ createdAt: -1 });
 
-    return res.status(200).send({ success: true, requests });
+     // Privacy gate: strip contact info unless the request was accepted
+     const safeRequests = requests.map((r) => {
+      const obj = r.toObject();
+      if(obj.status !== "accepted" && obj.targetDonor) {
+        delete obj.targetDonor.email;
+        delete obj.targetDonor.phone;
+      }
+      return obj;
+     })
+
+    return res.status(200).send({ success: true, requests : safeRequests });
   } catch (e) {
     return res.status(500).send({ success: false, message: "An error occurred" });
   }
@@ -63,7 +73,16 @@ export const getReceivedDonorRequestsController = async (req, res) => {
       .populate("requestedBy", "name email phone bloodGroup")
       .sort({ createdAt: -1 });
 
-    return res.status(200).send({ success: true, requests });
+    const safeRequests = requests.map((r)=>{
+      const obj = r.toObject();
+      if(obj.status !== 'accepted' && obj.requestedBy){
+        delete obj.requestedBy.email;
+        delete obj.requestedBy.phone;
+      }
+      return obj;
+    })
+
+    return res.status(200).send({ success: true, requests : safeRequests });
   } catch (e) {
     return res.status(500).send({ success: false, message: "An error occurred" });
   }

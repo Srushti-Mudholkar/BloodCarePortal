@@ -16,7 +16,7 @@ export const validate = (schema) => (req, res, next) => {
     }));
  
   
-    return res.status(400).send({
+    return res.status(422).send({
       success: false,
       message: "Validation failed",
       errors: errorMessages,

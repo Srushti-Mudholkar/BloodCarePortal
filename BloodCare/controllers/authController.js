@@ -66,12 +66,12 @@ export const registerController = async (req, res) => {
         bloodGroup: user.bloodGroup,
       },
     });
-  } catch (error) {
-    console.log(error);
+  } catch (e) {
+    console.log(e);
     return res.status(500).send({
       success: false,
       message: "Error in Register API",
-      error: error.message,
+      
     });
   }
 };
