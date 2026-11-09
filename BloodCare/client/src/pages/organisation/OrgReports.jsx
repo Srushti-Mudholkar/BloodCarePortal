@@ -25,16 +25,25 @@ const OrgReports = () => {
 
   return (
     <Layout>
-      <div>
-        <h1>Blood Reports</h1>
-        <p>Track where blood is coming from and going to</p>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-800">Blood Reports</h1>
+        <p className="text-gray-500">Track where blood is coming from and going to</p>
       </div>
 
-      <div>
-        <button onClick={() => setTab("in")} style={{ fontWeight: tab === "in" ? "bold" : "normal" }}>
+      <div className="flex gap-3 mb-6">
+        <button 
+          onClick={() => setTab("in")} 
+          className={`px-4 py-2 rounded-lg font-medium ${
+            tab === "in" ? "bg-red-500 text-white" : "bg-gray-100 text-gray-700"
+         }`}
+        >
           Blood In Report
         </button>
-        <button onClick={() => setTab("out")} style={{ fontWeight: tab === "out" ? "bold" : "normal" }}>
+        <button onClick={() => setTab("out")} 
+           className={`px-4 py-2 rounded-lg font-medium ${
+            tab === "out" ? "bg-red-500 text-white" : "bg-gray-100 text-gray-700"
+         }`}
+        >
           Blood Out Report
         </button>
       </div>
@@ -43,9 +52,9 @@ const OrgReports = () => {
         <>
           {tab === "in" && (
             <div>
-              <h3>Blood Received (Donations)</h3>
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">Blood Received (Donations)</h3>
               {reportIn.map((r, i) => (
-                <div key={i} style={{ border: "1px solid #ccc", padding: "10px", margin: "5px" }}>
+                <div key={i} className="bg-white border border-gray-100 rounded-xl shadow-sm p-4 mb-3">
                   <p>Donor: {r._id.donor?.name || "Unknown"}</p>
                   <p>Email: {r._id.donor?.email || "—"}</p>
                   <p>Blood Group: {r._id.bloodGroup}</p>
@@ -60,9 +69,9 @@ const OrgReports = () => {
 
           {tab === "out" && (
             <div>
-              <h3>Blood Issued (Given Out)</h3>
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">Blood Issued (Given Out)</h3>
               {reportOut.map((r, i) => (
-                <div key={i} style={{ border: "1px solid #ccc", padding: "10px", margin: "5px" }}>
+                <div key={i} className="bg-white border border-gray-100 rounded-xl shadow-sm p-4 mb-3">
                   <p>To: {r._id.hospital?.hospitalName || r._id.donor?.name || "Unknown"}</p>
                   <p>Blood Group: {r._id.bloodGroup}</p>
                   <p>Total Issued: {r.totalQuantity} units</p>

@@ -11,7 +11,7 @@ services:
   # Service 2: Backend (Node.js + Express)
   backend:
     build: .
-    container_name: bloodcare-backend
+    container_name: bloodcare-backend 
     ports:
       - "8080:8080"
       

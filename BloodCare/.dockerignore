@@ -2,6 +2,13 @@ node_modules
 client/node_modules
 .env
 .git
-INTERVIEW_NOTES.md
-FRONTEND_INTERVIEW_NOTES.md
-SYSTEM_DESIGN_NOTES.md
+client
+terraform
+my-k8s.yaml
+k8s-deployment.yaml
+docker-compose.yml
+Dockerfile
+.dockerignore
+interview.js
+.DS_Store
+.gitignore

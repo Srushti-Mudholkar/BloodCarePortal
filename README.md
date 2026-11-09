@@ -6,23 +6,28 @@
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![Redux](https://img.shields.io/badge/Redux-593D88?style=for-the-badge&logo=redux&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![JWT](https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=JSON%20web%20tokens&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-7B42BC?style=for-the-badge&logo=terraform&logoColor=white)
 
-A full-stack MERN blood bank management system with **4 role-based dashboards** — Donor, Organisation, Hospital, and Admin.
+A full-stack **MERN** blood bank management system with **4 role-based dashboards** — Donor, Organisation, Hospital, and Admin — containerized with Docker, deployable to Kubernetes, and provisioned on AWS with Terraform.
 
 ---
 
 ## ✨ Features
 
-- 🔐 **JWT Authentication** with role-based access control
-- 👥 **4 Roles** — Donor, Organisation, Hospital, Admin
-- 🩸 **Blood Inventory Management** — track donations in & issues out
-- 📊 **Real-time stock availability** per blood group with visual indicators
-- 🔍 **Search & Pagination** on all data tables
-- 📱 **Responsive UI** built with Tailwind CSS
-- 🛡️ **Admin Panel** — manage all users, view system-wide stats
-- ⚡ **Formik + Yup** form validation throughout
-- 🗄️ **Redux Toolkit** for global state management
+- 🔐 **JWT Authentication** with role-based access control (custom Express middleware)
+- � **Email verification** on registration + **password reset** via secure crypto tokens (Nodemailer)
+- �👥 **4 Roles** — Donor, Organisation, Hospital, Admin — from a single User model with conditional fields
+- 🩸 **Ledger-style inventory** — available stock is **computed** (sum of in − out via MongoDB aggregation), never stored as a mutable field → full audit trail, no data drift
+- ⏳ **90-day donation cooldown** enforced for donors; blood-group match validation
+- 🤝 **Donor-to-donor requests** with **backend-enforced privacy** — contact details revealed only after explicit acceptance
+- ✅ **Request workflow** — create, approve/reject, automatic inventory update, **idempotency check** to prevent duplicate processing
+- � **Reports** (blood in / blood out, grouped) with **CSV export** (client-side, handles commas/quotes safely)
+- ⚡ **3-layer validation** — Yup (frontend), Zod (backend), Mongoose (database)
+- 🚀 **Redis caching** for availability (with graceful degradation if Redis is down)
+- �️ **Security** — Helmet, rate limiting, CORS
+- 📱 **Responsive UI** — Tailwind CSS, Redux Toolkit, Formik
 
 ---
 
@@ -30,17 +35,20 @@ A full-stack MERN blood bank management system with **4 role-based dashboards** 
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, Vite, Tailwind CSS |
-| State Management | Redux Toolkit |
-| Forms | Formik + Yup |
+| Frontend | React 18, Vite, Tailwind CSS, Redux Toolkit, Formik + Yup, Axios |
 | Backend | Node.js, Express.js |
 | Database | MongoDB, Mongoose |
 | Auth | JWT, bcryptjs |
-| HTTP Client | Axios |
+| Validation | Yup (FE), Zod (BE), Mongoose (DB) |
+| Email | Nodemailer |
+| Caching | Redis |
+| Security | Helmet, express-rate-limit, CORS |
+| DevOps | Docker, docker-compose, Kubernetes, GitHub Actions (CI), Terraform |
+| Deployment | Render (backend), Vercel (frontend), MongoDB Atlas |
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Getting Started (Local)
 
 ### Prerequisites
 - Node.js v18+
@@ -64,27 +72,77 @@ npm install
 cd client && npm install
 ```
 
-**4. Create `.env` file in `BloodCare/`**
+**4. Create `.env` in `BloodCare/`** (see `.env.example`)
 ```env
 PORT=8080
 DEV_MODE=development
 MONGO_URL=mongodb://127.0.0.1:27017/bloodcare
 JWT_SECRET=your_secret_key_here
+# optional
+REDIS_URL=redis://localhost:6379
 ```
 
 **5. Run the app**
-
-Terminal 1 — Backend:
 ```bash
-npm run server
+# both frontend + backend together
+npm run dev
 ```
-
-Terminal 2 — Frontend:
-```bash
-cd client && npm run dev
-```
-
 Open → **http://localhost:5173**
+
+---
+
+## � Run with Docker
+
+The whole stack (backend, frontend + Nginx, MongoDB, Redis) runs with one command:
+
+```bash
+docker-compose up -d --build
+```
+- Backend → http://localhost:8080
+- Frontend → http://localhost:5173
+
+Tear down (keeps data volume):
+```bash
+docker-compose down
+```
+
+> The frontend uses a **multi-stage** Dockerfile (build with Node → serve static files via Nginx), keeping the final image small. The backend is a single-stage Node image. Services reach each other by **service name** on Compose's internal network (e.g. `mongodb://mongodb:27017`).
+
+---
+
+## ☸️ Kubernetes
+
+Deploy to a cluster (e.g. minikube):
+```bash
+kubectl apply -f my-k8s.yaml
+kubectl get pods
+kubectl get deployment
+```
+Runs **2 replicas** with self-healing (Deployment maintains desired count) behind a **NodePort Service**, with environment variables injected from a Kubernetes **Secret** (`secretRef`).
+
+---
+
+## 🏗️ Infrastructure as Code (Terraform)
+
+The `terraform/` folder provisions AWS infrastructure as code:
+```bash
+cd terraform
+terraform init      # download the AWS provider
+terraform plan      # preview what will be created
+terraform apply     # create the resources (EC2 + security group)
+terraform destroy   # tear everything down
+```
+Provisions an **EC2 instance** + a **security group** (ports 22/80/8080). Credentials are supplied via `aws configure` and never committed.
+
+---
+
+## 🔄 CI (GitHub Actions)
+
+On every push / PR to `main`, the pipeline verifies the build:
+- **Backend** — `node --check server.js` (syntax check)
+- **Frontend** — `npm run build` (compile check)
+
+CD is handled by Render/Vercel auto-deploy from the repo.
 
 ---
 
@@ -92,71 +150,50 @@ Open → **http://localhost:5173**
 
 ```
 BloodCare/
-├── config/
-│   └── db.js                  # MongoDB connection
-├── controllers/
-│   ├── authController.js      # Register, Login, Current User
-│   ├── inventoryController.js # Blood in/out, availability
-│   └── adminController.js     # Admin CRUD operations
-├── middlewares/
-│   └── authMiddleware.js      # JWT + role verification
-├── models/
-│   ├── userModel.js           # User schema (all 4 roles)
-│   └── inventoryModel.js      # Blood inventory schema
-├── routes/
-│   ├── authRoutes.js
-│   ├── inventoryRoutes.js
-│   └── adminRoutes.js
-├── validators/
-│   └── authValidator.js       # Zod schemas
-├── server.js
-└── client/                    # React frontend
+├── config/            # MongoDB connection
+├── controllers/       # auth, inventory, request, donorRequest, admin, user
+├── middlewares/       # JWT auth + validation
+├── models/            # userModel, inventoryModel, requestModel, donorRequestModel
+├── routes/            # auth, inventory, request, donor-request, admin, user
+├── validators/        # Zod schemas
+├── utils/             # redis, emailService, exportCSV, etc.
+├── Dockerfile         # backend (single-stage)
+├── docker-compose.yml # backend + frontend + mongodb + redis
+├── my-k8s.yaml        # Kubernetes Deployment + Service
+├── terraform/         # Infrastructure as Code (AWS)
+├── server.js          # Express entry point
+└── client/            # React frontend
     └── src/
-        ├── components/
-        │   ├── Layout.jsx     # Sidebar + header
-        │   ├── DataTable.jsx  # Reusable table with search & pagination
-        │   └── StatCard.jsx   # Dashboard stat cards
-        ├── pages/
-        │   ├── auth/          # Login, Register
-        │   ├── donor/         # Donor dashboard & history
-        │   ├── organisation/  # Org dashboard, inventory, donors, hospitals
-        │   ├── hospital/      # Hospital dashboard & history
-        │   └── admin/         # Admin dashboard & user management
-        ├── redux/
-        │   ├── store.js
-        │   └── authSlice.js
-        └── utils/
-            └── axios.js       # Axios instance with JWT interceptor
+        ├── components/  # Layout, DataTable, StatCard
+        ├── pages/       # auth, donor, organisation, hospital, admin
+        ├── redux/       # store, authSlice
+        └── utils/       # axios instance (JWT interceptor)
 ```
 
 ---
 
-## 🔑 API Endpoints
+## 🔑 Key API Endpoints
 
-### Auth
+### Auth (`/api/v1/auth`)
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/v1/auth/register` | Register new user |
-| POST | `/api/v1/auth/login` | Login |
-| GET | `/api/v1/auth/current-user` | Get logged-in user |
+| POST | `/register` | Register (sends verification email) |
+| POST | `/login` | Login (returns JWT) |
+| GET | `/current-user` | Get logged-in user |
+| GET | `/verify-email/:token` | Verify email |
 
-### Inventory
+### Inventory (`/api/v1/inventory`)
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/v1/inventory/create` | Add blood record |
-| GET | `/api/v1/inventory/get` | Get org inventory |
-| GET | `/api/v1/inventory/availability` | Blood group availability |
-| GET | `/api/v1/inventory/donor-history` | Donor's donation history |
-| GET | `/api/v1/inventory/hospital-history` | Hospital's request history |
+| POST | `/create` | Add blood record (in/out) |
+| GET | `/get` | Org inventory |
+| GET | `/availability` | Blood group availability (cached) |
+| GET | `/donor-history` | Donor's donation history |
+| GET | `/hospital-history` | Hospital's request history |
+| GET | `/report-in` `/report-out` | Grouped reports |
 
-### Admin
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/v1/admin/donors` | All donors |
-| GET | `/api/v1/admin/hospitals` | All hospitals |
-| GET | `/api/v1/admin/organisations` | All organisations |
-| GET | `/api/v1/admin/stats` | System stats |
-| DELETE | `/api/v1/admin/delete-user/:id` | Delete user |
+### Requests, Donor Requests, Admin, User
+Role-protected routes for the blood request workflow, donor-to-donor requests, admin stats/management, and password reset.
 
 ---
 
@@ -169,4 +206,4 @@ BloodCare/
 
 ## 📄 License
 
-MIT License
+ISC
