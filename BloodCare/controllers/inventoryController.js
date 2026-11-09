@@ -337,3 +337,97 @@ export const getBloodOutReportController = async (req, res) => {
   }
 };
 
+
+// ─────────────────────────────────────────────────────────────
+// BLOOD AVAILABILITY ASSISTANT (agent feature)
+// A user asks a natural-language question like:
+//   "Do you have O+ available?"  /  "how much B- is left?"  /  "what is low?"
+// The assistant extracts intent + blood group, then answers using the
+// SAME availability logic (totalIn - totalOut) used elsewhere.
+//
+// NOTE: This is intentionally rule-based so it runs with zero external cost
+// and every step is explainable. To upgrade to an LLM later, replace the
+// parsing block below with a call to the model and pass it the availability
+// numbers as context — the aggregation stays the same.
+// ─────────────────────────────────────────────────────────────
+export const askAssistantController = async (req, res) => {
+  try {
+    const { question } = req.body;
+
+    if (!question || typeof question !== "string") {
+      return res.status(400).send({
+        success: false,
+        message: "Please send a 'question' string, e.g. 'Do you have O+ available?'",
+      });
+    }
+
+    const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+    const q = question.toUpperCase().replace(/\s+/g, "");
+
+    // helper: available units for one blood group (reuses the in - out pattern)
+    const orgObjectId = new mongoose.Types.ObjectId(req.user.userId);
+    const availableFor = async (group) => {
+      const totalIn = await Inventory.aggregate([
+        { $match: { organisation: orgObjectId, bloodGroup: group, inventoryType: "in" } },
+        { $group: { _id: null, total: { $sum: "$quantity" } } },
+      ]);
+      const totalOut = await Inventory.aggregate([
+        { $match: { organisation: orgObjectId, bloodGroup: group, inventoryType: "out" } },
+        { $group: { _id: null, total: { $sum: "$quantity" } } },
+      ]);
+      return (totalIn[0]?.total || 0) - (totalOut[0]?.total || 0);
+    };
+
+    // Intent 1: user names a specific blood group
+    const foundGroup = bloodGroups.find((g) => q.includes(g));
+
+    if (foundGroup) {
+      const available = await availableFor(foundGroup);
+      const answer =
+        available > 0
+          ? `Yes, ${available} unit(s) of ${foundGroup} are currently available.`
+          : `Sorry, no ${foundGroup} is available right now. Please check back later.`;
+      return res.status(200).send({
+        success: true,
+        intent: "check_group",
+        bloodGroup: foundGroup,
+        available,
+        answer,
+      });
+    }
+
+    // Intent 2: user asks what is low / running out
+    if (q.includes("LOW") || q.includes("RUNNINGOUT") || q.includes("SHORT")) {
+      const results = [];
+      for (const g of bloodGroups) {
+        results.push({ bloodGroup: g, available: await availableFor(g) });
+      }
+      const low = results.filter((r) => r.available <= 5);
+      const answer = low.length
+        ? `These groups are low (5 units or fewer): ${low.map((r) => `${r.bloodGroup} (${r.available})`).join(", ")}.`
+        : "All blood groups have more than 5 units in stock.";
+      return res.status(200).send({ success: true, intent: "check_low", results: low, answer });
+    }
+
+    // Intent 3: user asks for everything / overview
+    if (q.includes("ALL") || q.includes("AVAILABLE") || q.includes("STOCK") || q.includes("INVENTORY")) {
+      const results = [];
+      for (const g of bloodGroups) {
+        results.push({ bloodGroup: g, available: await availableFor(g) });
+      }
+      const answer = results.map((r) => `${r.bloodGroup}: ${r.available}`).join(", ");
+      return res.status(200).send({ success: true, intent: "check_all", results, answer });
+    }
+
+    // Fallback: intent not understood
+    return res.status(200).send({
+      success: true,
+      intent: "unknown",
+      answer:
+        "I can tell you blood availability. Try asking 'Do you have O+ available?', 'What is low?', or 'Show all stock'.",
+    });
+  } catch (e) {
+    console.log(e);
+    return res.status(500).send({ success: false, message: "Error in Assistant API"});
+  }
+};

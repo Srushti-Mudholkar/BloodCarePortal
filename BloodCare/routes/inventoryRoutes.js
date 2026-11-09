@@ -9,7 +9,8 @@ import {
   getOrgHospitalsController,
   getOrganisationsListController,
   getBloodInReportController,
-  getBloodOutReportController
+  getBloodOutReportController,
+  askAssistantController
 } from "../controllers/inventoryController.js";
 import { authMiddleware } from "../middlewares/authMiddleware.js";
 import { validate } from "../middlewares/validateMiddleware.js";
@@ -42,6 +43,9 @@ inventoryRouter.get("/organisations", authMiddleware, getOrganisationsListContro
 
 inventoryRouter.get("/report-in", authMiddleware, getBloodInReportController);
 inventoryRouter.get("/report-out", authMiddleware, getBloodOutReportController);
+
+// POST /api/v1/inventory/assistant — natural-language blood availability assistant
+inventoryRouter.post("/assistant", authMiddleware, askAssistantController);
 
 export default inventoryRouter;
  
