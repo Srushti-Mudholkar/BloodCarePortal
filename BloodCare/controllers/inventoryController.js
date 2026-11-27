@@ -3,6 +3,8 @@ import Users from "../models/userModel.js";
 import mongoose from "mongoose";
 import redisClient from "../utils/redis.js";
 import { sendDonationConfirmationEmail, sendBloodIssuedEmail } from "../utils/emailService.js";
+import { daysUntilEligible } from "../utils/donationEligibility.js";
+
 
 // CREATE BLOOD INVENTORY (donation in / request out)
 export const createInventoryController = async (req, res) => {
@@ -29,14 +31,12 @@ export const createInventoryController = async (req, res) => {
         inventoryType: "in"
       }).sort({ createdAt: -1 });
 
-      if (lastDonation) {
-        const daysSince = (Date.now() - lastDonation.createdAt) / (1000 * 60 * 60 * 24);
-        if (daysSince < 90) {
-          return res.status(400).send({
-            success: false,
-            message: `Donor must wait ${Math.ceil(90 - daysSince)} more days before donating again. Last donation was ${Math.floor(daysSince)} days ago.`
-          });
-        }
+      const daysLeft = daysUntilEligible(lastDonation?.createdAt);
+      if (daysLeft > 0) {
+        return res.status(400).send({
+          success: false,
+          message: `Donor must wait ${daysLeft} more days before donating again.`
+        });
       }
 
       const inventory = new Inventory({

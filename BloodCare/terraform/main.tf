@@ -4,6 +4,23 @@ provider "aws" {
   region = "us-east-1"
 }
 
+# Look up the latest Amazon Linux 2023 image (x86_64, matches t3.micro)
+data "aws_ami" "al2023" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
+  }
+}
+
+# Upload my PUBLIC key so I can SSH in (the private key never leaves my Mac)
+resource "aws_key_pair" "bloodcare_key" {
+  key_name   = "bloodcare-terraform-key"      # was "bloodcare-key"
+  public_key = file(pathexpand("~/.ssh/bloodcare-key.pub"))
+}
+
 resource "aws_security_group" "bloodcare_sg" {
   name        = "bloodcare-sg"
   description = "Allow SSH, HTTP, and backend traffic"
@@ -35,11 +52,17 @@ resource "aws_security_group" "bloodcare_sg" {
 }
 
 resource "aws_instance" "bloodcare_server" {
-  ami                    = "ami-0c02fb55956c7d316"
+  ami                    = data.aws_ami.al2023.id
   instance_type          = "t3.micro"
+  key_name               = aws_key_pair.bloodcare_key.key_name
   vpc_security_group_ids = [aws_security_group.bloodcare_sg.id]
 
   tags = {
     Name = "BloodCare-Backend"
   }
+}
+
+# Print the server's public IP after apply
+output "server_ip" {
+  value = aws_instance.bloodcare_server.public_ip
 }

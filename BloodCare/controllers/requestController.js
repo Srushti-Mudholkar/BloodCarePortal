@@ -114,20 +114,39 @@ export const updateRequestStatusController = async (req, res) => {
         }
       }
 
-      const inventory = new Inventory({
-        inventoryType,
-        bloodGroup: request.bloodGroup,
-        quantity: request.quantity,
-        email: request.requestedBy.email,
-        organisation: request.organisation._id,
-        hospital: request.requestType === "hospital" ? request.requestedBy._id : null,
-        donor: (request.requestType === "donor" || request.requestType === "donor-need") ? request.requestedBy._id : null,
-      });
-      await inventory.save();
     }
 
-    request.status = status;
-    await request.save();
+    // Atomically claim the request: only one concurrent call can flip it from "pending".
+    // A second click/call matches nothing and gets null.
+    const claimed = await Request.findOneAndUpdate(
+      { _id: id, status: "pending" },
+      { status },
+      { new: true }
+    );
+    if (!claimed) {
+      return res.status(400).send({ success: false, message: "This request has already been processed" });
+    }
+    request.status = claimed.status;
+
+    if (status === "approved") {
+      const inventoryType = request.requestType === "donor" ? "in" : "out";
+      try {
+        const inventory = new Inventory({
+          inventoryType,
+          bloodGroup: request.bloodGroup,
+          quantity: request.quantity,
+          email: request.requestedBy.email,
+          organisation: request.organisation._id,
+          hospital: request.requestType === "hospital" ? request.requestedBy._id : null,
+          donor: (request.requestType === "donor" || request.requestType === "donor-need") ? request.requestedBy._id : null,
+        });
+        await inventory.save();
+      } catch (err) {
+        // Roll back the claim so the request can be retried
+        await Request.updateOne({ _id: id }, { status: "pending" });
+        throw err;
+      }
+    }
 
     const name = request.requestedBy.name || request.requestedBy.hospitalName;
     await sendRequestStatusEmail({

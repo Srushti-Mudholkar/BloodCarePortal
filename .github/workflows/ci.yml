@@ -30,6 +30,10 @@ jobs:
         run: node --check server.js
         working-directory: BloodCare
 
+      - name: Run tests
+        run: npm test
+        working-directory: BloodCare
+
   frontend:
     runs-on: ubuntu-latest
 
