@@ -10,16 +10,16 @@ export const validate = (schema) => (req, res, next) => {
     // result.error.errors is an array of all validation errors
     // We map it to get just the messages in a clean format
     console.log("Validation Errors:", result.error.issues);
-    const errorMessages = result.error.issues.map((err) => ({
-      field: err.path.join("."), // which field failed e.g "email"
-      message: err.message,      // what went wrong e.g "Invalid email"
+    const errorMessage = result.error.issues.map((e) => ({
+      field: e.path.join("."), // which field failed e.g "email"
+      message: e.message,      // what went wrong e.g "Invalid email"
     }));
  
   
     return res.status(422).send({
       success: false,
       message: "Validation failed",
-      errors: errorMessages,
+      errors: errorMessage,
     });
   }
 
