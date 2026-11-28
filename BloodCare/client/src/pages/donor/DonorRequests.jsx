@@ -67,13 +67,13 @@ const DonorRequests = () => {
   return (
     <Layout>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Blood Requests</h1>
-        <p className="text-gray-500 text-sm mt-1">Raise a donation request to an organisation</p>
+        <h1 className="text-2xl font-bold text-gray-800">Donate Blood</h1>
+        <p className="text-gray-500 text-sm mt-1">Offer a donation to an organisation</p>
       </div>
 
-      {/* Request Form */}
+      {/* Donation Offer Form */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
-        <h3 className="font-bold text-gray-800 text-lg mb-5">New Request</h3>
+        <h3 className="font-bold text-gray-800 text-lg mb-5">New Donation Offer</h3>
         <form onSubmit={formik.handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Blood Group — locked to donor's registered group */}
@@ -119,12 +119,12 @@ const DonorRequests = () => {
 
           <button type="submit" disabled={formik.isSubmitting}
             className="px-8 py-2.5 bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white font-semibold rounded-xl transition-colors text-sm">
-            {formik.isSubmitting ? "Submitting..." : "Submit Request"}
+            {formik.isSubmitting ? "Submitting..." : "Submit Donation Offer"}
           </button>
         </form>
       </div>
 
-      <DataTable title="My Requests" columns={columns} data={requests} loading={loading} />
+      <DataTable title="My Donations" columns={columns} data={requests} loading={loading} />
     </Layout>
   );
 };

@@ -43,7 +43,7 @@ export const changePasswordController = async (req, res) => {
 
     const isMatch = await bcrypt.compare(currentPassword, user.password);
     if (!isMatch) {
-      return res.status(400).send({ success: false, message: "Current password is incorrect" });
+      return res.status(401).send({ success: false, message: "Current password is incorrect" });
     }
 
     const salt = await bcrypt.genSalt(10);
