@@ -1,4 +1,6 @@
 import axios from "axios";
+import store from "../redux/store.js";
+import { logout } from "../redux/authSlice.js";
 
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "/api/v1",
@@ -13,17 +15,16 @@ API.interceptors.request.use((config) => {
   return config;
 });
 
-// API.interceptors.response.use(
-//   (response) => response,
-//   (error) => {
-//     if (error.response?.status === 401) {
-//       localStorage.removeItem("token");
-//       localStorage.removeItem("user");
-//       window.location.href = "/login";   // or dispatch(logout())
-//     }
-//     return Promise.reject(error);
-//   }
-// );
+API.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      store.dispatch(logout());
+      window.location.href = "/login";
+    }
+    return Promise.reject(error);
+  }
+);
 
 
 export default API;
